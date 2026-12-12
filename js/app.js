@@ -86,7 +86,7 @@ function renderForm(raw) {
     el('div', { class: 'expense-total' }, el('span', { text: '每月生活費合計' }), el('strong', { id: 'expense-total' })),
     field('housingStatus', '住宅狀況', { options: HOUSING_STATUSES }), el('p', { class: 'form-note', id: 'housing-hint' }),
     note('地區只作計畫標籤，不套用地區物價係數。醫療費用未必涵蓋長照，可於進階設定另加事件。'),
-  ], true);
+  ]);
   const incomes = section('03', '退休收入', [
     note('填寫「開始領取時」的每月名目金額，不是今天幣值。停止年齡不含當年，留白則採規劃終止年齡。年調整率預設 0%。'),
     el('div', { id: 'income-list' }), el('button', { type: 'button', class: 'add-button', 'data-action': 'add-income', text: '＋ 新增定期收入' }),
@@ -219,7 +219,7 @@ function calculate({ initial = false } = {}) {
     const warnings = $('#result-warnings'); warnings.hidden = validation.warnings.length === 0;
     warnings.replaceChildren(...validation.warnings.map(message => el('p', { text: `ⓘ ${message}` })));
     renderResults();
-    $('#result-status').textContent = showingDemo ? '示範計畫 · 已更新' : '✓ 試算已更新';
+    $('#result-status').textContent = showingDemo ? '示範計畫' : '試算已更新';
     $('#result-status').classList.remove('dirty');
     document.querySelectorAll('[data-export]').forEach(button => { button.disabled = false; });
     $('#result-announcement').textContent = `試算完成。退休目標 ${moneyText(result.targetRetirementAssets)}，預估退休資產 ${moneyText(result.projectedRetirementAssets)}，首次不足：${shortfallText(result, input.currentAge)}。`;
@@ -243,6 +243,13 @@ function metric(label, amount, foot, classes = '', textOnly = false) {
 function atMonth(value, t, input = current.input) { return displayReal ? value / (1 + input.inflation) ** (t / 12) : value; }
 function displayedAnnual() { return displayReal ? aggregateAnnual(recordsInTodayMoney(current.result.monthlyRecords, current.input.inflation)) : current.result.annualRecords; }
 
+function updateMetricVisibility() {
+  const toggle = $('#metrics-toggle');
+  const expanded = toggle.getAttribute('aria-expanded') === 'true';
+  [...$('#metrics').children].slice(4).forEach(card => { card.hidden = !expanded; });
+  toggle.replaceChildren(expanded ? '收合其他指標' : '展開其他 6 項指標', el('span', { 'aria-hidden': 'true', text: expanded ? '−' : '＋' }));
+}
+
 function renderResults() {
   const { input, result: r } = current;
   const N = r.monthsToRetirement; const total = N + r.monthsInRetirement;
@@ -252,7 +259,7 @@ function renderResults() {
   $('#metrics').replaceChildren(
     metric('退休當下需要準備', goal, `${compactMoney(goal)} · ${displayReal ? '今天購買力' : `${input.retirementAge} 歲時名目金額`}`, 'featured primary-metric'),
     metric('依目前計畫，預估可累積', projected, `${compactMoney(projected)} · 依目前資產與每月儲蓄`, 'featured'),
-    metric(hasGap ? '△ 退休資金缺口' : '✓ 退休資金盈餘', atMonth(hasGap ? r.gapAtRetirement : r.surplusAtRetirement, N), `${displayReal ? '今天購買力' : '退休當下名目元'} · 不另加安全緩衝`, hasGap ? 'caution' : 'positive'),
+    metric(hasGap ? '退休資金缺口' : '退休資金盈餘', atMonth(hasGap ? r.gapAtRetirement : r.surplusAtRetirement, N), `${displayReal ? '今天購買力' : '退休當下名目元'} · 不另加安全緩衝`, hasGap ? 'caution' : 'positive'),
     r.requiredMonthlySavings === null ? metric('從今天起，所需每月儲蓄', '無累積期間', '已到預計退休年齡，請參考今日一次性缺口。', '', true) : metric('從今天起，所需每月儲蓄', r.requiredMonthlySavings, `首月金額；比目前每月增加 ${moneyText(r.additionalMonthlySavings)}`),
     metric('維持儲蓄，今日額外一次投入', r.requiredExtraLumpSumToday, '與增加月儲蓄為兩種替代方案，非同時投入'),
     metric('首次未能支付支出', shortfallText(r, input.currentAge), r.firstShortfallMonth === null ? '固定假設下，規劃期間未出現支出不足。' : '資產不足以支付當月支出；不假設借款。', r.firstShortfallMonth === null ? 'positive' : 'caution', true),
@@ -261,6 +268,7 @@ function renderResults() {
     metric(`${input.endAge} 歲生日時剩餘資產`, atMonth(r.endingBalance, total), `${displayReal ? '今天購買力' : '期末名目元'} · 保留目標 ${moneyText(atMonth(r.terminalReserveTarget, total))}`, 'compact'),
     metric('累計未支付支出', displayReal ? recordsInTodayMoney(r.monthlyRecords, input.inflation).reduce((sum, row) => sum + row.unfunded, 0) : r.totalUnfunded, `期末保留目標缺口 ${moneyText(atMonth(r.terminalReserveGap, total))}（${displayReal ? '今天購買力' : '期末名目元'}）`, `compact${r.totalUnfunded > 0.01 || r.terminalReserveGap > 0.01 ? ' caution' : ''}`),
   );
+  updateMetricVisibility();
   $('#achievement').textContent = r.achievementRatio === null ? '無需額外目標資產（依本情境）' : percentText(r.achievementRatio);
   $('#achievement-bar').value = Math.min(100, Math.max(0, r.achievementRatio ?? 100));
   $('#achievement-bar').setAttribute('aria-valuetext', $('#achievement').textContent);
@@ -317,7 +325,15 @@ function renderAnnualTable() {
   $('#annual-note').textContent = `期末 = 期初 + 儲蓄 + 資產報酬 + 定期收入 + 一次性收入 − 生活支出 − 一次性支出 + 未支付支出${displayReal ? ' + 購買力調整。各月現金流逐期折算後加總；購買力調整反映期初、現金流與期末所處時點不同。' : '。未支付支出加回，以呈現未借款的實際資產。'} 顯示時才四捨五入，個別欄位可能有 1 元左右的顯示差異。CSV 固定匯出名目元。`;
 }
 
-form.addEventListener('submit', event => { event.preventDefault(); showingDemo = false; calculate(); });
+form.addEventListener('submit', event => {
+  event.preventDefault(); showingDemo = false;
+  if (calculate() && window.matchMedia('(max-width: 767px)').matches) $('#results-column').scrollIntoView({ block: 'start' });
+});
+$('#metrics-toggle').addEventListener('click', event => {
+  const toggle = event.currentTarget;
+  toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+  updateMetricVisibility();
+});
 form.addEventListener('input', event => {
   if (!event.target.matches('[data-field]')) return;
   if (event.target.dataset.field.startsWith('expenseCategories.')) {
