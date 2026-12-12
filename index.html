@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="在自己的瀏覽器中，探索退休生活費、儲蓄與資產的關係。免費、無須登入的台灣退休財務規劃模擬器。">
+  <meta name="theme-color" content="#2563eb">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <title>台灣退休規劃｜讓未來生活，有跡可循</title>
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./css/style.css">
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳至主要內容</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./index.html" aria-label="台灣退休規劃首頁"><img src="./assets/favicon.svg" width="36" height="36" alt=""><span>台灣退休規劃<small>TAIWAN RETIREMENT PLANNER</small></span></a>
+      <nav class="header-actions" aria-label="工具列">
+        <a class="text-button" href="#about">使用說明</a>
+        <button class="text-button" id="clear-data" type="button">清除本機資料</button>
+        <details class="export-menu" id="export-menu"><summary class="button button-outline">↓ 匯出 CSV</summary><div class="export-options"><p>匯出最近一次試算（名目元）</p><button type="button" data-export="annual" disabled>年度試算明細</button><button type="button" data-export="scenarios" disabled>情境比較摘要</button><button type="button" data-export="inputs" disabled>完整輸入假設</button></div></details>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="page-shell">
+    <section class="page-intro" aria-labelledby="page-title"><div><p class="eyebrow">為理想的下一站，從今天開始</p><h1 id="page-title">讓未來生活，有跡可循<span class="title-dot">。</span></h1><p class="intro-copy">把退休想像，換算成看得見的計畫。調整你的步調，探索生活與資產的可能。</p></div><span class="privacy-badge"><span aria-hidden="true">◈</span> 財務資料僅在本機運算</span></section>
+    <noscript><p class="notice error">請啟用 JavaScript，才能在瀏覽器本機執行試算。</p></noscript>
+    <div id="storage-notice" class="notice" role="status" hidden></div>
+    <div class="workspace">
+      <aside class="planner-sidebar" aria-label="規劃輸入">
+        <form id="planner-form" novalidate>
+          <div class="sidebar-heading"><div><p class="eyebrow">YOUR PLAN</p><h2>設定你的退休藍圖</h2></div><span class="tag">TWD 新台幣</span></div>
+          <div id="form-sections"></div>
+          <div class="form-footer"><label class="save-choice"><input id="save-opt-in" type="checkbox"> 在此瀏覽器儲存我的計畫</label><p class="hint">預設不儲存。開啟後只在成功試算時更新。</p><div id="validation-summary" class="notice error" role="alert" tabindex="-1" hidden></div><button class="button button-primary calculate-button" type="submit">開始試算 <span aria-hidden="true">→</span></button><button class="button button-quiet" id="load-demo" type="button">↺ 載入示範計畫</button></div>
+        </form>
+      </aside>
+      <div class="results-column" id="results-column" aria-busy="false">
+        <div class="results-toolbar"><div><h2>退休計畫總覽</h2><span class="status-label" id="result-status" role="status">示範計畫</span></div><fieldset class="display-toggle"><legend class="sr-only">金額顯示方式</legend><label><input type="radio" name="display-mode" value="nominal" checked><span>未來名目金額</span></label><label><input type="radio" name="display-mode" value="real"><span>今天購買力</span></label></fieldset></div>
+        <p id="plan-caption" class="plan-caption"></p>
+        <div id="result-announcement" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+        <div id="result-warnings" class="notice warning" hidden></div>
+        <section class="metric-grid" id="metrics" aria-label="試算結果"></section>
+        <section class="panel progress-panel" aria-labelledby="progress-title"><div class="progress-heading"><h3 id="progress-title">退休資產準備進度</h3><strong id="achievement"></strong></div><progress id="achievement-bar" max="100" value="0" aria-label="退休資產達成率"></progress><p id="progress-copy" class="hint"></p></section>
+        <section class="panel chart-panel" aria-labelledby="asset-title"><div class="section-heading"><div><p class="eyebrow">THE BIG PICTURE</p><h3 id="asset-title">每一步累積，都通往未來</h3><p class="hint">從現在到規劃終點，看看資產如何陪伴你的生活。</p></div><a class="small-link" href="#annual-details">查看數據 ↗</a></div><div class="legend"><span><i class="legend-dot blue"></i>期末可動用資產</span><span><i class="legend-line"></i>退休目標</span></div><div id="asset-chart" class="chart-container"></div><p id="asset-summary" class="chart-summary"></p><p class="hint">資產最低顯示 0；未支付支出另列，不視為借款或負資產。退休時點取期初餘額。</p></section>
+        <div class="charts-pair"><section class="panel chart-panel" aria-labelledby="cash-title"><div class="section-heading"><div><p class="eyebrow">CASH FLOW</p><h3 id="cash-title">退休後的每年收支</h3></div></div><div class="legend"><span><i class="legend-dot blue"></i>收入</span><span><i class="legend-dot slate"></i>支出</span><span><i class="legend-dot orange"></i>未支付</span></div><div id="cash-chart" class="chart-container"></div><p id="cash-summary" class="chart-summary"></p><a class="small-link" href="#annual-details">年度資料表替代 ↗</a></section><section class="panel chart-panel" aria-labelledby="expense-title"><div class="section-heading"><div><p class="eyebrow">LIFE, BY DESIGN</p><h3 id="expense-title">理想生活的組成</h3><p class="hint">今天的每月生活費，不隨顯示模式改變。</p></div></div><div id="expense-chart"></div></section></div>
+        <section class="panel" aria-labelledby="scenario-title"><div class="section-heading"><div><p class="eyebrow">EXPLORE THE POSSIBILITIES</p><h3 id="scenario-title">換個假設，看看不同的未來</h3><p class="hint">三組人工情境，只變更通膨、報酬與醫療年增率。可在左側「經濟假設」編輯。</p></div></div><div id="scenario-chart" class="chart-container"></div><div id="scenario-table" class="table-scroll" role="region" aria-label="情境比較資料" tabindex="0"></div><p class="hint">情境不代表成功機率，也不是真實的最好或最壞邊界。上方總覽依目前計畫的經濟假設計算。</p></section>
+        <section class="panel" aria-labelledby="age-title"><div class="section-heading"><div><p class="eyebrow">YOUR OWN PACE</p><h3 id="age-title">退休時間，也是一種選擇</h3><p class="hint">提前或延後 5 年；固定起領年齡與事件年齡保持原設定。</p></div></div><div id="age-comparison" class="table-scroll" role="region" aria-label="退休年齡比較" tabindex="0"></div></section>
+        <section class="panel" id="annual-details" aria-labelledby="annual-title"><div class="section-heading"><div><p class="eyebrow">LOOK A LITTLE CLOSER</p><h3 id="annual-title">每一年的計畫明細</h3><p id="annual-caption" class="hint"></p></div><button class="text-button small-link" type="button" data-export="annual" disabled>下載 CSV ↓</button></div><p id="retirement-snapshot" class="snapshot"></p><div id="annual-table" class="table-scroll annual-scroll" role="region" aria-label="年度試算明細，可水平與垂直捲動" tabindex="0"></div><p id="annual-note" class="hint"></p></section>
+        <div class="education-note"><span aria-hidden="true">ⓘ</span><p>這是一張幫助思考的地圖。所有結果均依你設定的固定假設計算，僅供教育與情境試算，不代表政府核定金額、投資建議或未來收益保證。</p></div>
+      </div>
+    </div>
+    <footer class="site-footer" id="about"><div class="footer-heading"><h2>關於這份退休計畫</h2><span class="tag">版本 1.0.0</span></div><div class="footer-grid"><section><h3>如何閱讀結果</h3><p>先確認所有輸入採同一個「單人」或「家庭」口徑，再調整生活費、收入與假設並按「開始試算」。家庭模式使用相同退休起點，不會自動乘上家庭人數。</p><p>採逐月計算：先計報酬，再計入月末儲蓄或退休收支。資產目標逐月倒推，涵蓋中途資金需求及期末保留金，不另外加入未設定的安全緩衝。</p><p>名目金額是未來當時的元；今天購買力按各月通膨逐期折算，只改變顯示。所需儲蓄指今天起的首月投入，之後依儲蓄成長率變動。</p></section><section><h3>假設與限制</h3><p>生活費、報酬率與通膨預設都是人工示例，非官方平均、預測或建議配置。報酬假設為扣除稅費後的名目年報酬，醫療年增率取代一般通膨。</p><p>不含隨機報酬、分段支出或不同成員退休年齡模型。醫療及保險費未必涵蓋長照，請按需要另加一次性事件。</p><p>勞保、勞退分開手動輸入，資格、金額、起領年齡及期間請至官方查證。同一給付月領與一次領須擇一，也不可與目前資產重複計入。</p></section><section><h3>資料與隱私</h3><p>試算在瀏覽器本機完成，不傳送年齡、收入或資產，不使用分析追蹤、外部字型與第三方運算。GitHub Pages 主機仍可能保有一般網站存取紀錄。</p><p>只有你主動開啟儲存後，才在此瀏覽器保存成功試算的輸入。取消勾選會移除本機計畫；可隨時使用頁首「清除本機資料」。共享裝置請留意儲存設定。</p><p>頁面無須登入、無 API key、無執行期外部套件。<a href="./tests/index.html">開啟計算驗收測試 ↗</a></p></section></div><details class="sources-details"><summary>官方資料參考與版本說明</summary><p class="hint">連結查閱日期：2026-12-12。僅作參考，工具未直接採用官方統計數值，亦不擷取即時資料；資料年度見各來源。</p><ul id="source-list"></ul></details><div class="footer-bottom"><span>為台灣的每一種退休想像而作。</span><span>HTML · CSS · Vanilla JavaScript</span></div></footer>
+  </main>
+</body>
+</html>
